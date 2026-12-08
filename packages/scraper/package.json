@@ -13,10 +13,10 @@
 		"typescript": "^7.0.2"
 	},
 	"dependencies": {
-		"commander": "^15.0.0",
+		"commander": "^15.1.0",
 		"drizzle-orm": "^0.45.4",
-		"octokit": "^5.0.5",
+		"octokit": "^5.0.7",
 		"pg": "^8.23.1",
-		"valibot": "^1.5.0"
+		"valibot": "^1.6.0"
 	}
 }
