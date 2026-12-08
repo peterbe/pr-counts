@@ -149,7 +149,7 @@ async function byUserByDate({
 	if (responseCreated.data.items.length > 0) {
 		const firstPR = responseCreated.data.items[0];
 		if (firstPR) {
-			const userData: Record<string, string | number | boolean> = {};
+			const userData: Record<string, string | number | boolean | bigint> = {};
 			const keepKeys = new Set([
 				"login",
 				"html_url",
