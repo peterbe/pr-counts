@@ -1,6 +1,9 @@
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { inArray } from "drizzle-orm";
 import { db } from "./db";
+import { findFile } from "./find-file";
+import { getConfigFromRaw } from "./from-config-file";
 import {
 	prsTable as prs,
 	type SelectPR,
@@ -8,7 +11,20 @@ import {
 	users,
 } from "./schema";
 
-export async function exportJson({ destination }: { destination: string }) {
+export async function exportJson({
+	configfile,
+	destination,
+}: {
+	configfile: string;
+	destination: string;
+}) {
+	const configfileFile = await findFile(configfile);
+	if (!(await configfileFile.exists())) {
+		throw new Error(`Config file ${configfile} does not exist`);
+	}
+	const raw = await configfileFile.json();
+	const config = getConfigFromRaw(raw);
+
 	if (!destination) {
 		destination = "./packages/scraper/public/exports";
 	}
@@ -18,12 +34,17 @@ export async function exportJson({ destination }: { destination: string }) {
 		throw new Error(`Destination ${destination} is not a directory`);
 	}
 	console.log(`Exporting JSON data to ${destination}`);
-	await exportPRCounts(destination);
-	await exportPRs(destination);
-	await exportUsers(destination);
+
+	const activeUserNames = config.users
+		.filter((u) => !u.disabled)
+		.map((u) => u.username);
+
+	await exportPRCounts(activeUserNames, destination);
+	await exportPRs(activeUserNames, destination);
+	await exportUsers(activeUserNames, destination);
 }
 
-async function exportPRCounts(destination: string) {
+async function exportPRCounts(usernames: string[], destination: string) {
 	type Select = Pick<
 		SelectPR,
 		| "org"
@@ -33,6 +54,7 @@ async function exportPRCounts(destination: string) {
 		| "count_prs_reviewed"
 		| "date"
 	>;
+
 	const results: Select[] = await db
 		.select({
 			org: prs.org,
@@ -43,6 +65,7 @@ async function exportPRCounts(destination: string) {
 			date: prs.date,
 		})
 		.from(prs)
+		.where(inArray(prs.username, usernames))
 		.orderBy(prs.date, prs.username);
 
 	type SubSelect = Pick<
@@ -65,7 +88,7 @@ async function exportPRCounts(destination: string) {
 	console.log(`Exported ${results.length} records to ${file}`);
 }
 
-async function exportUsers(destination: string) {
+async function exportUsers(usernames: string[], destination: string) {
 	type Select = Pick<SelectUser, "username" | "userdata" | "disabled" | "team">;
 	const results: Select[] = await db
 		.select({
@@ -75,6 +98,7 @@ async function exportUsers(destination: string) {
 			team: users.team,
 		})
 		.from(users)
+		.where(inArray(users.username, usernames))
 		.orderBy(users.username);
 
 	type UserData = Record<string, string | number | boolean>;
@@ -97,7 +121,7 @@ async function exportUsers(destination: string) {
 	console.log(`Exported ${results.length} records to ${file}`);
 }
 
-async function exportPRs(destination: string) {
+async function exportPRs(usernames: string[], destination: string) {
 	type Select = Pick<
 		SelectPR,
 		| "org"
@@ -121,6 +145,7 @@ async function exportPRs(destination: string) {
 			reviewed_prs: prs.reviewed_prs,
 		})
 		.from(prs)
+		.where(inArray(prs.username, usernames))
 		.orderBy(prs.date, prs.username)
 		.limit(10_000);
 
