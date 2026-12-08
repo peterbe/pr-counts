@@ -55,7 +55,7 @@ async function insertPR(data: InsertPR) {
 
 export async function upsertUser(
 	username: string,
-	userData: Record<string, string | number | boolean>,
+	userData: Record<string, string | number | boolean | bigint>,
 	team?: string,
 ) {
 	const query = db.select().from(users).where(eq(users.username, username));
