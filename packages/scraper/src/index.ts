@@ -81,12 +81,14 @@ program
 
 program
 	.command("export-json")
+	.argument("[configfile]", "Config file (e.g. config.json)")
 	.argument("[destination]", "Where to dump the JSON files")
 	.description("Dumps all stored data as JSON to disk")
 	.option("--debug", "Debug mode (shows traceback)")
-	.action((destination, options) => {
+	.action((configfile, destination, options) => {
 		wrap(
 			exportJson({
+				configfile,
 				destination,
 				...options,
 			}),

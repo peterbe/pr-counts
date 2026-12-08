@@ -1,28 +1,10 @@
-import { resolve } from "node:path";
-import type { BunFile } from "bun";
 import { inArray } from "drizzle-orm";
-import * as v from "valibot";
 import { byUsers } from "./by-user";
 import { db } from "./db";
+import { findFile } from "./find-file";
+import { type ConfigData, getConfigFromRaw } from "./from-config-file";
 import { users } from "./schema";
 import { updateUser } from "./upsert";
-
-const UserSchema = v.object({
-	username: v.string(),
-	startDate: v.optional(v.string()),
-	disabled: v.optional(v.boolean()),
-	team: v.optional(v.string()),
-});
-
-const ConfigSchema = v.object({
-	org: v.string(),
-	repo: v.string(),
-	users: v.array(UserSchema),
-	"sleep-seconds": v.optional(v.number()),
-	"days-back": v.optional(v.number()),
-});
-
-type ConfigData = v.InferOutput<typeof ConfigSchema>;
 
 const DEFAULT_SLEEP_SECONDS = 0;
 const DEFAULT_DAYS_BACK = 1;
@@ -125,42 +107,4 @@ async function toggleTeamUsers(allUsers: ConfigData["users"]) {
 			console.log("Toggled", row.username, "to team =", map.get(row.username));
 		}
 	}
-}
-
-function getConfigFromRaw(raw: object): ConfigData {
-	const result = v.safeParse(ConfigSchema, raw);
-	if (result.success) {
-		const suppliedKeys = new Set(Object.keys(raw));
-		const schemaKeys = new Set(Object.keys(result.output));
-		const excessKeys = [...suppliedKeys].filter((x) => !schemaKeys.has(x));
-		if (excessKeys.length > 0) {
-			console.warn(
-				`Warning: Excess keys in config file not recognized by schema: ${excessKeys.join(", ")}`,
-			);
-		}
-		return result.output;
-	} else {
-		console.error(result.issues);
-		throw new Error("Invalid config file");
-	}
-}
-
-async function findFile(filename: string): Promise<BunFile> {
-	let file = Bun.file(filename);
-	if (await file.exists()) {
-		console.log(`Loading config from ${resolve(filename)}`);
-		return file;
-	}
-
-	if (filename.startsWith("/")) {
-		throw new Error(`Config file ${filename} not found`);
-	}
-	const relFilename = resolve(process.cwd(), "..", "..", filename);
-	file = Bun.file(relFilename);
-	if (await file.exists()) {
-		console.log(`Loading config from ${relFilename}`);
-		return file;
-	}
-
-	throw new Error(`Config file ${filename} not found`);
 }

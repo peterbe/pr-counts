@@ -28,5 +28,5 @@ jobs:
       - run: bun run lint
       - run: bun run --filter scraper migrate
       - run: bun run packages/scraper/src/index.ts by-config .github/workflows/test-config.json
-      - run: bun run packages/scraper/src/index.ts export-json packages/webapp/public/exports
+      - run: bun run packages/scraper/src/index.ts export-json .github/workflows/test-config.json packages/webapp/public/exports
       - run: bun run --filter webapp build
